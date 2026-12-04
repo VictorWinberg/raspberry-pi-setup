@@ -19,8 +19,6 @@ permissions:
 jobs:
   remove-preview:
     runs-on: ubuntu-latest
-    # Same group as the deploy job, so a removal waits for an in-flight deploy
-    # of the same PR instead of racing it and leaving an orphaned container.
     concurrency:
       group: preview-${{ inputs.app }}-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: false
