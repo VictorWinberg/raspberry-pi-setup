@@ -12,4 +12,4 @@ http:
     homeassistant:
       loadBalancer:
         servers:
-          - url: "http://192.168.0.100:8123"
+          - url: "http://host.docker.internal:8123"
