@@ -19,6 +19,9 @@ permissions:
 jobs:
   remove-preview:
     runs-on: ubuntu-latest
+    concurrency:
+      group: preview-${{ inputs.app }}-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     steps:
       - uses: shimataro/ssh-key-action@v2.8.1
         with:
