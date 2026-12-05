@@ -37,10 +37,19 @@ power_off:
   - action: media_player.turn_off
     metadata: {}
     target:
-      entity_id:
-      - media_player.speakers
-      - media_player.mio
+      entity_id: media_player.speakers
     data: {}
+    continue_on_error: true
+  - if:
+    - condition: template
+      value_template: "{{ states('media_player.mio') not in ['off', 'unknown', 'unavailable'] }}"
+    then:
+    - action: media_player.turn_off
+      metadata: {}
+      target:
+        entity_id: media_player.mio
+      data: {}
+      continue_on_error: true
   alias: Power Off
   description: ''
 power_on:

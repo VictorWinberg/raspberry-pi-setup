@@ -18,3 +18,12 @@ google_assistant:
   project_id: homeassistant-273413
   service_account: !include gcp_homeassistant_service_account.json
   report_state: true
+
+logger:
+  default: warning
+  logs:
+    custom_components.tuya_local.device: critical
+  filters:
+    pychromecast.socket_client:
+      - 'Failed to connect to service .* retrying in'
+      - 'Error reading from socket: \[Errno 104\]'
