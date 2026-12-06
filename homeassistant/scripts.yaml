@@ -21,6 +21,7 @@ power_off:
       - switch.bed_strip
       - switch.dashboard
       - switch.office
+      - switch.balcony_group
     data: {}
     continue_on_error: true
   - action: media_player.media_stop
@@ -42,7 +43,8 @@ power_off:
     continue_on_error: true
   - if:
     - condition: template
-      value_template: "{{ states('media_player.mio') not in ['off', 'unknown', 'unavailable'] }}"
+      value_template: '{{ states(''media_player.mio'') not in [''off'', ''unknown'',
+        ''unavailable''] }}'
     then:
     - action: media_player.turn_off
       metadata: {}
@@ -69,6 +71,7 @@ power_on:
       - switch.living_room_plug
       - switch.dashboard
       - switch.bed_strip
+      - switch.balcony_group
     data: {}
     continue_on_error: true
   alias: Power On
