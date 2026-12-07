@@ -1,0 +1,22 @@
+services:
+  oneweek:
+    image: ghcr.io/victorwinberg/oneweek:latest
+    container_name: oneweek
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./credentials.json:/app/credentials.json:ro
+      - ./config.json:/app/config.json:ro
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.oneweek.rule=Host(`week.codies.se`)"
+      - "traefik.http.routers.oneweek.entrypoints=websecure"
+      - "traefik.http.routers.oneweek.tls.certresolver=letsencrypt"
+      - "traefik.http.services.oneweek.loadbalancer.server.port=3000"
+      - "dev.dozzle.url=https://week.codies.se"
+
+networks:
+  proxy:
+    external: true
