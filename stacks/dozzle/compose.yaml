@@ -10,6 +10,7 @@ services:
       DOZZLE_LEVEL: info
       DOZZLE_FILTER: "status=running"
       DOZZLE_ENABLE_ACTIONS: true
+      DOZZLE_AUTH_TTL: 720h
     networks:
       - proxy
     labels:
