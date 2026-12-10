@@ -1,0 +1,61 @@
+# Pull request test environments (https://<city>.codies.se), deployed by
+# .github/workflows/test-env-deploy.yml through raspberry-pi-setup's preview scripts.
+# Copy to /opt/stacks/previews/slopify/compose.yaml on the Pi
+# (and to raspberry-pi-setup/stacks/previews/slopify/compose.yaml to keep it versioned).
+#
+# deploy.sh exports CITY and IMAGE (the app image, e.g. ghcr.io/victorwinberg/slopify:preview-pr-3).
+# PocketBase's image is the same tag with "-pocketbase" appended.
+# Each preview starts with an empty database kept in memory: it is gone when the preview is
+# removed or restarted, so nothing is left behind on the Pi. It reuses the production .env
+# (Google sign-in and the Home Assistant token).
+services:
+  preview:
+    image: ${IMAGE}
+    container_name: preview-slopify-${CITY}
+    restart: unless-stopped
+    environment:
+      POCKETBASE_URL: http://preview-slopify-pocketbase-${CITY}:8090
+    depends_on:
+      - pocketbase
+    mem_limit: 384m
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${CITY}.rule=Host(`${CITY}.codies.se`)
+      - traefik.http.routers.${CITY}.entrypoints=websecure
+      - traefik.http.routers.${CITY}.tls.certresolver=letsencrypt
+      - traefik.http.services.${CITY}.loadbalancer.server.port=3000
+      - "dev.dozzle.url=https://${CITY}.codies.se"
+
+  pocketbase:
+    image: ${IMAGE}-pocketbase
+    container_name: preview-slopify-pocketbase-${CITY}
+    restart: unless-stopped
+    env_file: /opt/stacks/slopify/.env
+    environment:
+      # Labels sign-up notifications from this test environment.
+      SLOPIFY_INSTANCE: ${CITY}
+    mem_limit: 512m
+    tmpfs:
+      - /pb/pb_data:size=256m,uid=1000,gid=1000,mode=0755
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${CITY}-api.rule=Host(`${CITY}.codies.se`) && PathPrefix(`/api`)
+      - traefik.http.routers.${CITY}-api.entrypoints=websecure
+      - traefik.http.routers.${CITY}-api.tls.certresolver=letsencrypt
+      - traefik.http.routers.${CITY}-api.service=${CITY}-api
+      - traefik.http.routers.${CITY}-admin.rule=Host(`${CITY}.codies.se`) && (PathPrefix(`/_/`) || PathPrefix(`/api/collections/_superusers`))
+      - traefik.http.routers.${CITY}-admin.priority=1000
+      - traefik.http.routers.${CITY}-admin.entrypoints=websecure
+      - traefik.http.routers.${CITY}-admin.tls.certresolver=letsencrypt
+      - traefik.http.routers.${CITY}-admin.middlewares=${CITY}-lan-only
+      - traefik.http.routers.${CITY}-admin.service=${CITY}-api
+      - traefik.http.middlewares.${CITY}-lan-only.ipallowlist.sourcerange=192.168.0.0/24,100.64.0.0/10
+      - traefik.http.services.${CITY}-api.loadbalancer.server.port=8090
+
+networks:
+  proxy:
+    external: true

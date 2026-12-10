@@ -1,0 +1,60 @@
+# Raspberry Pi stack: copy to /opt/stacks/slopify/compose.yaml (see deploy/pi/README.md).
+# Public: https://slopify.codies.se   PocketBase admin: https://slopify.codies.se/_/ (LAN only)
+services:
+  app:
+    image: ghcr.io/victorwinberg/slopify:latest
+    container_name: slopify
+    restart: unless-stopped
+    environment:
+      POCKETBASE_URL: http://slopify-pocketbase:8090
+    depends_on:
+      - pocketbase
+    mem_limit: 384m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.slopify.rule=Host(`slopify.codies.se`)
+      - traefik.http.routers.slopify.entrypoints=websecure
+      - traefik.http.routers.slopify.tls.certresolver=letsencrypt
+      - traefik.http.services.slopify.loadbalancer.server.port=3000
+
+  pocketbase:
+    image: ghcr.io/victorwinberg/slopify-pocketbase:latest
+    container_name: slopify-pocketbase
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 256m
+    cpus: 1.0
+    volumes:
+      - /srv/data/slopify/pb_data:/pb/pb_data
+      # Audio files live on the external HDD, the database stays on the SSD.
+      - /mnt/storage/apps/slopify:/pb/pb_data/storage
+    networks:
+      - proxy
+    labels:
+      # PocketBase updates can change the schema: update it by hand, not from Arcane.
+      - com.getarcaneapp.arcane.updater=false
+      - traefik.enable=true
+      # Public API (longer rule, so it wins over the app router for /api/*).
+      - traefik.http.routers.slopify-api.rule=Host(`slopify.codies.se`) && PathPrefix(`/api`)
+      - traefik.http.routers.slopify-api.entrypoints=websecure
+      - traefik.http.routers.slopify-api.tls.certresolver=letsencrypt
+      - traefik.http.routers.slopify-api.service=slopify-api
+      # Admin UI and superuser API: LAN only.
+      - traefik.http.routers.slopify-admin.rule=Host(`slopify.codies.se`) && (PathPrefix(`/_/`) || PathPrefix(`/api/collections/_superusers`))
+      - traefik.http.routers.slopify-admin.priority=1000
+      - traefik.http.routers.slopify-admin.entrypoints=websecure
+      - traefik.http.routers.slopify-admin.tls.certresolver=letsencrypt
+      - traefik.http.routers.slopify-admin.middlewares=slopify-lan-only
+      - traefik.http.routers.slopify-admin.service=slopify-api
+      - traefik.http.middlewares.slopify-lan-only.ipallowlist.sourcerange=192.168.0.0/24,100.64.0.0/10
+      - traefik.http.services.slopify-api.loadbalancer.server.port=8090
+
+networks:
+  proxy:
+    external: true
