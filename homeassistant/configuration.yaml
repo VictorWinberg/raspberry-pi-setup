@@ -18,6 +18,72 @@ google_assistant:
   project_id: homeassistant-273413
   service_account: !include gcp_homeassistant_service_account.json
   report_state: true
+  # Devices Google Home already has natively (Roborock, Cast, Spotify, Music Assistant)
+  entity_config:
+    vacuum.roborock_q5_pro:
+      expose: false
+    switch.roborock_q5_pro_do_not_disturb:
+      expose: false
+    switch.roborock_q5_pro_dock_child_lock:
+      expose: false
+    select.roborock_q5_pro_mop_mode:
+      expose: false
+    select.roborock_q5_pro_mop_intensity:
+      expose: false
+    select.roborock_q5_pro_selected_map:
+      expose: false
+    media_player.bali:
+      expose: false
+    media_player.kasinot:
+      expose: false
+    media_player.rey:
+      expose: false
+    media_player.rio:
+      expose: false
+    media_player.speakers:
+      expose: false
+    media_player.living_room_zanzibar:
+      expose: false
+    media_player.mio_cast_google:
+      expose: false
+    media_player.spotify_victor:
+      expose: false
+    media_player.bali_ma:
+      expose: false
+    media_player.kasinot_ma:
+      expose: false
+    media_player.rey_ma:
+      expose: false
+    media_player.rio_ma:
+      expose: false
+    media_player.speakers_ma:
+      expose: false
+    media_player.mio_cast_2:
+      expose: false
+    media_player.mio_cast_ma:
+      expose: false
+    media_player.zanzibar:
+      expose: false
+    media_player.thessound:
+      expose: false
+    button.bali_favorite_current_song:
+      expose: false
+    button.kasinot_favorite_current_song:
+      expose: false
+    button.rey_favorite_current_song:
+      expose: false
+    button.rio_favorite_current_song:
+      expose: false
+    button.speakers_favorite_current_song:
+      expose: false
+    button.mio_cast_favorite_current_song:
+      expose: false
+    button.zanzibar_favorite_current_song:
+      expose: false
+    button.thessound_favorite_current_song:
+      expose: false
+    media_player.mio:
+      expose: false
 
 logger:
   default: warning

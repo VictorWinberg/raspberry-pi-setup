@@ -293,3 +293,17 @@ good_morning:
     target:
       entity_id: media_player.rey_ma
     data: {}
+clean_eating_area:
+  alias: Clean eating area
+  description: Zone-clean the eating area.
+  icon: mdi:silverware-fork-knife
+  mode: single
+  sequence:
+    - action: vacuum.send_command
+      target:
+        entity_id: vacuum.roborock_q5_pro
+      data:
+        command: app_zoned_clean
+        params:
+          # [x_min, y_min, x_max, y_max, repeats]
+          - [24406, 28550, 25834, 30045, 1]
