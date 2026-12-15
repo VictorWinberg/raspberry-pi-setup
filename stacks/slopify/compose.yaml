@@ -1,5 +1,5 @@
 # Raspberry Pi stack: copy to /opt/stacks/slopify/compose.yaml (see deploy/pi/README.md).
-# Public: https://slopify.codies.se   PocketBase admin: https://slopify.codies.se/_/ (LAN only)
+# Public: https://slopify.codies.se   PocketBase admin: http://localhost:8090/_/ through rpi-tunnel (not routed publicly)
 services:
   app:
     image: ghcr.io/victorwinberg/slopify:latest
@@ -21,13 +21,15 @@ services:
       - traefik.http.routers.slopify.rule=Host(`slopify.codies.se`)
       - traefik.http.routers.slopify.entrypoints=websecure
       - traefik.http.routers.slopify.tls.certresolver=letsencrypt
-      - traefik.http.services.slopify.loadbalancer.server.port=3000
 
   pocketbase:
     image: ghcr.io/victorwinberg/slopify-pocketbase:latest
     container_name: slopify-pocketbase
     restart: unless-stopped
     env_file: .env
+    # Loopback only: reach the admin UI over SSH with rpi-tunnel (http://localhost:8090/_/).
+    ports:
+      - "127.0.0.1:8090:8090"
     mem_limit: 256m
     cpus: 1.0
     volumes:
@@ -40,20 +42,11 @@ services:
       # PocketBase updates can change the schema: update it by hand, not from Arcane.
       - com.getarcaneapp.arcane.updater=false
       - traefik.enable=true
-      # Public API (longer rule, so it wins over the app router for /api/*).
-      - traefik.http.routers.slopify-api.rule=Host(`slopify.codies.se`) && PathPrefix(`/api`)
+      # Public API (longer rule, so it wins over the app router for /api/*). The superuser API is
+      # left out, so it and the admin UI (/_/) fall through to the app and 404: reach them over rpi-tunnel.
+      - traefik.http.routers.slopify-api.rule=Host(`slopify.codies.se`) && PathPrefix(`/api`) && !PathPrefix(`/api/collections/_superusers`)
       - traefik.http.routers.slopify-api.entrypoints=websecure
       - traefik.http.routers.slopify-api.tls.certresolver=letsencrypt
-      - traefik.http.routers.slopify-api.service=slopify-api
-      # Admin UI and superuser API: LAN only.
-      - traefik.http.routers.slopify-admin.rule=Host(`slopify.codies.se`) && (PathPrefix(`/_/`) || PathPrefix(`/api/collections/_superusers`))
-      - traefik.http.routers.slopify-admin.priority=1000
-      - traefik.http.routers.slopify-admin.entrypoints=websecure
-      - traefik.http.routers.slopify-admin.tls.certresolver=letsencrypt
-      - traefik.http.routers.slopify-admin.middlewares=slopify-lan-only
-      - traefik.http.routers.slopify-admin.service=slopify-api
-      - traefik.http.middlewares.slopify-lan-only.ipallowlist.sourcerange=192.168.0.0/24,100.64.0.0/10
-      - traefik.http.services.slopify-api.loadbalancer.server.port=8090
 
 networks:
   proxy:
