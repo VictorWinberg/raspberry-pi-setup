@@ -18,9 +18,8 @@ export CITY=$(<"$DIR/city")
 export IMAGE=""
 [[ -f "$DIR/image" ]] && IMAGE=$(<"$DIR/image")
 
-docker compose -f "$COMPOSE_FILE" --project-name "$PROJECT" down --remove-orphans
-
-[[ -n "$IMAGE" ]] && docker image rm "$IMAGE" 2>/dev/null || true
+# --rmi all also removes extra images such as slopify's ${IMAGE}-pocketbase.
+docker compose -f "$COMPOSE_FILE" --project-name "$PROJECT" down --remove-orphans --rmi all
 
 rm -rf "$DIR"
 

@@ -24,19 +24,34 @@ jobs:
     runs-on: ubuntu-latest
     concurrency:
       group: preview-${{ inputs.app }}-pr-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
+      # Never cancel a running job in this group: it may be the remove for a closed PR.
+      # A newer deploy still replaces an older pending one.
+      cancel-in-progress: false
     steps:
+      # The event payload says "open" even if the PR closed while the image was building.
+      - name: Check the PR is still open
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          STATE=$(gh pr view ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --json state --jq .state)
+          echo "state=$STATE" >> "$GITHUB_OUTPUT"
+          if [ "$STATE" != OPEN ]; then echo "::notice::PR is $STATE, skipping the preview deploy."; fi
+
       - name: Resolve preview image
+        if: steps.pr.outputs.state == 'OPEN'
         run: |
           IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
           echo "IMAGE=${IMAGE}:${{ inputs.image_tag }}" >> "$GITHUB_ENV"
 
       - uses: shimataro/ssh-key-action@v2.8.1
+        if: steps.pr.outputs.state == 'OPEN'
         with:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           known_hosts: ${{ secrets.KNOWN_HOSTS }}
 
       - name: Deploy preview to Pi
+        if: steps.pr.outputs.state == 'OPEN'
         run: |
           OUTPUT=$(ssh gha@codies.se \
             "/opt/stacks/previews/scripts/deploy.sh ${{ inputs.app }} ${{ github.event.pull_request.number }} ${{ env.IMAGE }}")
@@ -44,13 +59,14 @@ jobs:
           echo "PREVIEW_URL=$(echo "$OUTPUT" | grep '^PREVIEW_URL=' | cut -d= -f2-)" >> "$GITHUB_ENV"
 
       - name: Build comment metadata
+        if: steps.pr.outputs.state == 'OPEN'
         run: |
           echo "TIMESTAMP=$(TZ=Europe/Stockholm date '+%Y-%m-%d %H:%M')" >> "$GITHUB_ENV"
           echo "CITY=$(echo "$PREVIEW_URL" | sed -E 's|https?://([^./]+)\..*|\1|')" >> "$GITHUB_ENV"
           echo "ENV_SLUG=$(echo '${{ github.repository }}' | tr '/' '-')--${{ github.head_ref }}" >> "$GITHUB_ENV"
 
       - uses: marocchino/sticky-pull-request-comment@v2.9.4
-        if: github.event.action != 'synchronize'
+        if: steps.pr.outputs.state == 'OPEN' && github.event.action != 'synchronize'
         with:
           header: test-env
           append: true
@@ -64,7 +80,7 @@ jobs:
             deploy ${{ env.TIMESTAMP }}
 
       - uses: marocchino/sticky-pull-request-comment@v2.9.4
-        if: github.event.action == 'synchronize'
+        if: steps.pr.outputs.state == 'OPEN' && github.event.action == 'synchronize'
         with:
           header: test-env
           append: true
