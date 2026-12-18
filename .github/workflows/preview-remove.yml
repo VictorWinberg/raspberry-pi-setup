@@ -30,7 +30,7 @@ jobs:
 
       - name: Remove preview from Pi
         run: |
-          ssh gha@codies.se \
+          ssh gha@ssh.codies.se \
             "/opt/stacks/previews/scripts/remove.sh ${{ inputs.app }} ${{ github.event.pull_request.number }}"
 
       - uses: marocchino/sticky-pull-request-comment@v2.9.4

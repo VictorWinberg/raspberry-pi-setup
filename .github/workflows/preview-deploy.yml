@@ -38,7 +38,7 @@ jobs:
 
       - name: Deploy preview to Pi
         run: |
-          OUTPUT=$(ssh gha@codies.se \
+          OUTPUT=$(ssh gha@ssh.codies.se \
             "/opt/stacks/previews/scripts/deploy.sh ${{ inputs.app }} ${{ github.event.pull_request.number }} ${{ env.IMAGE }}")
           echo "$OUTPUT"
           echo "PREVIEW_URL=$(echo "$OUTPUT" | grep '^PREVIEW_URL=' | cut -d= -f2-)" >> "$GITHUB_ENV"
