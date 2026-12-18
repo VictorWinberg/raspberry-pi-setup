@@ -1,0 +1,16 @@
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      # Set in /opt/stacks/cloudflared/.env (never commit the token)
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    networks:
+      # Reaches Traefik as https://traefik:443 on the shared proxy network
+      - proxy
+
+networks:
+  proxy:
+    external: true

@@ -3,6 +3,8 @@ services:
     image: traefik:v3.8.0
     container_name: traefik
     restart: unless-stopped
+    environment:
+      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN}
     ports:
       - "80:80"
       - "443:443"
