@@ -26,6 +26,7 @@ setup:
     target: stacks/
     include:
       - "**/compose.yaml"
+      - "**/update.sh"
 
   - name: stacks-traefik
     source: /opt/stacks/traefik
@@ -111,15 +112,21 @@ backup:
 
   - name: zigbee2mqtt-config
     source: /srv/data/zigbee2mqtt
-    target: zigbee2mqtt/
+    target: data/zigbee2mqtt/
     include:
       - configuration.yaml
 
   - name: dozzle-config
     source: /srv/data/dozzle
-    target: dozzle/
+    target: data/dozzle/
     include:
       - notifications.yml
+
+  - name: oneweek-config
+    source: /opt/stacks/oneweek
+    target: data/oneweek/
+    include:
+      - config.json
 
 postgres:
   container: postgres

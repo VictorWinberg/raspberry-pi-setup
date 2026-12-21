@@ -1,47 +1,46 @@
 # Raspberry Pi stack: copy to /opt/stacks/quiz/compose.yaml (see README.md in this folder).
-# Public: https://quiz-api.codies.se (through the Cloudflare Tunnel and Traefik).
+# Public: https://quiz.codies.se (through the Cloudflare Tunnel and Traefik). Admin page: /_admin/
 services:
-  api:
-    image: ghcr.io/victorwinberg/quiz-api:latest
-    container_name: quiz-api
+  quiz:
+    image: ghcr.io/victorwinberg/quiz:latest
+    container_name: quiz
     restart: unless-stopped
     env_file: .env
-    environment:
-      PUBLIC_URL: https://quiz-api.codies.se
-    mem_limit: 256m
-    cpus: 1.0
+    mem_limit: 384m
+    cpus: 1.5
     read_only: true
     tmpfs:
       - /tmp
     volumes:
-      # Database (quiz.db) and uploaded images (uploads/), on the SSD. Covered by the Restic job through /srv/data.
+      # Database (quiz.db) and uploaded pictures and songs (uploads/), on the SSD.
+      # Covered by the Restic job through /srv/data.
       - /srv/data/quiz:/data
     networks:
       - proxy
     labels:
       - traefik.enable=true
-      - traefik.http.services.quiz-api.loadbalancer.server.port=3000
+      - traefik.http.services.quiz.loadbalancer.server.port=3000
 
-      - traefik.http.routers.quiz-api.rule=Host(`quiz-api.codies.se`)
-      - traefik.http.routers.quiz-api.entrypoints=websecure
-      - traefik.http.routers.quiz-api.tls.certresolver=letsencrypt
-      - traefik.http.routers.quiz-api.middlewares=quiz-ratelimit
+      - traefik.http.routers.quiz.rule=Host(`quiz.codies.se`)
+      - traefik.http.routers.quiz.entrypoints=websecure
+      - traefik.http.routers.quiz.tls.certresolver=letsencrypt
+      - traefik.http.routers.quiz.middlewares=quiz-ratelimit
 
-      # Image uploads get their own router (the longer rule wins) so the body-size cap is not applied
-      # to WebSocket connections on the main router.
-      - traefik.http.routers.quiz-api-uploads.rule=Host(`quiz-api.codies.se`) && PathRegexp(`^/v1/quizzes/[^/]+/images$`)
-      - traefik.http.routers.quiz-api-uploads.entrypoints=websecure
-      - traefik.http.routers.quiz-api-uploads.tls.certresolver=letsencrypt
-      - traefik.http.routers.quiz-api-uploads.middlewares=quiz-ratelimit,quiz-upload-size
+      # Uploads get their own router (the longer rule wins) so the body-size cap, which buffers the
+      # request, is never applied to the long-lived /api/events connections on the main router.
+      - traefik.http.routers.quiz-uploads.rule=Host(`quiz.codies.se`) && Path(`/api/upload`)
+      - traefik.http.routers.quiz-uploads.entrypoints=websecure
+      - traefik.http.routers.quiz-uploads.tls.certresolver=letsencrypt
+      - traefik.http.routers.quiz-uploads.middlewares=quiz-ratelimit,quiz-upload-size
 
       # Per visitor address. Traefik sees every request as coming from cloudflared, so the limit is keyed
-      # on the address Cloudflare reports. Generous on purpose: a whole office shares one address,
-      # and 200 colleagues joining a round at once must get through.
-      - traefik.http.middlewares.quiz-ratelimit.ratelimit.average=50
-      - traefik.http.middlewares.quiz-ratelimit.ratelimit.burst=400
+      # on the address Cloudflare reports. Generous on purpose: a whole office shares one address, and
+      # every phone in a 200-player game reads the game a couple of times when a question starts.
+      - traefik.http.middlewares.quiz-ratelimit.ratelimit.average=200
+      - traefik.http.middlewares.quiz-ratelimit.ratelimit.burst=1000
       - traefik.http.middlewares.quiz-ratelimit.ratelimit.sourcecriterion.requestheadername=Cf-Connecting-Ip
-      # Bodies over 3 MB are refused before they reach the app (the app itself allows 2 MB per image).
-      - traefik.http.middlewares.quiz-upload-size.buffering.maxRequestBodyBytes=3145728
+      # Bodies over 34 MB are refused before they reach the app (the app itself allows 32 MB per file).
+      - traefik.http.middlewares.quiz-upload-size.buffering.maxRequestBodyBytes=35651584
 
 networks:
   proxy:
