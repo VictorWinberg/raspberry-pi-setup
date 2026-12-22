@@ -1,0 +1,40 @@
+# Raspberry Pi stack: copy to /opt/stacks/mcp/compose.yaml (see README.md).
+# Public: https://mcp.codies.se/mcp (through the Cloudflare Tunnel and Traefik).
+services:
+  mcp:
+    image: ghcr.io/victorwinberg/mcp:latest
+    container_name: mcp
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 256m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      # Sign-in state only (client registrations and tokens, encrypted). The one host folder
+      # this container can see. Covered by the Restic job through /srv/data.
+      - /srv/data/mcp:/data
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.mcp.loadbalancer.server.port=8000
+      - traefik.http.routers.mcp.rule=Host(`mcp.codies.se`)
+      - traefik.http.routers.mcp.entrypoints=websecure
+      - traefik.http.routers.mcp.tls.certresolver=letsencrypt
+      - traefik.http.routers.mcp.middlewares=mcp-ratelimit
+      # Claude's requests all come from Anthropic's addresses, so this is a ceiling for everything
+      # together rather than per person. Keyed on the address Cloudflare reports.
+      - traefik.http.middlewares.mcp-ratelimit.ratelimit.average=20
+      - traefik.http.middlewares.mcp-ratelimit.ratelimit.burst=100
+      - traefik.http.middlewares.mcp-ratelimit.ratelimit.sourcecriterion.requestheadername=Cf-Connecting-Ip
+      - dev.dozzle.url=https://mcp.codies.se/health
+
+networks:
+  proxy:
+    external: true

@@ -139,6 +139,7 @@ postgres:
     - wishlist
     - jsonvault
     - qrhunt
+    - ai
 
 restic:
   repository: /mnt/storage/backups/restic

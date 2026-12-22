@@ -1,0 +1,37 @@
+# Raspberry Pi stack: copy to /opt/stacks/ai/compose.yaml (see README.md).
+# Public: https://ai.codies.se (through the Cloudflare Tunnel and Traefik).
+# The MCP server reaches it as http://ai:3000 on the proxy network.
+services:
+  ai:
+    image: ghcr.io/victorwinberg/ai:latest
+    container_name: ai
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 256m
+    cpus: 1.0
+    # Nothing is written in the container: the ideas are in Postgres.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.ai.loadbalancer.server.port=3000
+      - traefik.http.routers.ai.rule=Host(`ai.codies.se`)
+      - traefik.http.routers.ai.entrypoints=websecure
+      - traefik.http.routers.ai.tls.certresolver=letsencrypt
+      - traefik.http.routers.ai.middlewares=ai-ratelimit
+      # Per visitor address, as Cloudflare reports it (Traefik sees every request as coming from cloudflared).
+      - traefik.http.middlewares.ai-ratelimit.ratelimit.average=20
+      - traefik.http.middlewares.ai-ratelimit.ratelimit.burst=100
+      - traefik.http.middlewares.ai-ratelimit.ratelimit.sourcecriterion.requestheadername=Cf-Connecting-Ip
+      - dev.dozzle.url=https://ai.codies.se
+
+networks:
+  proxy:
+    external: true
