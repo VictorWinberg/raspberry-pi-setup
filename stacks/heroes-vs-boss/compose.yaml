@@ -1,0 +1,42 @@
+# Raspberry Pi stack: copy to /opt/stacks/heroes-vs-boss/compose.yaml (see README.md).
+# Public: https://heroes.codies.se (through the Cloudflare Tunnel and Traefik).
+services:
+  heroes-vs-boss:
+    image: ghcr.io/victorwinberg/heroes-vs-boss:latest
+    container_name: heroes-vs-boss
+    restart: unless-stopped
+    # Every variable has a default, so the file may be missing.
+    env_file:
+      - path: .env
+        required: false
+    mem_limit: 256m
+    cpus: 1.0
+    # Nothing is written anywhere: the games are in memory, and a restart ends them.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.heroes-vs-boss.loadbalancer.server.port=3000
+      - traefik.http.routers.heroes-vs-boss.rule=Host(`heroes.codies.se`)
+      - traefik.http.routers.heroes-vs-boss.entrypoints=websecure
+      - traefik.http.routers.heroes-vs-boss.tls.certresolver=letsencrypt
+      - traefik.http.routers.heroes-vs-boss.middlewares=heroes-vs-boss-ratelimit
+      # Per visitor address, as Cloudflare reports it (Traefik sees every request as coming from cloudflared).
+      # A game is one WebSocket, which counts as one request when it opens: the messages in it are never counted
+      # here, but by the app. The burst is for a whole table behind one address: five phones that load the page
+      # (about five requests each) and connect again at the same time.
+      - traefik.http.middlewares.heroes-vs-boss-ratelimit.ratelimit.average=10
+      - traefik.http.middlewares.heroes-vs-boss-ratelimit.ratelimit.burst=100
+      - traefik.http.middlewares.heroes-vs-boss-ratelimit.ratelimit.sourcecriterion.requestheadername=Cf-Connecting-Ip
+      - dev.dozzle.url=https://heroes.codies.se
+
+networks:
+  proxy:
+    external: true

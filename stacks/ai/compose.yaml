@@ -9,8 +9,12 @@ services:
     env_file: .env
     mem_limit: 256m
     cpus: 1.0
-    # Nothing is written in the container: the ideas are in Postgres.
+    # Nothing is written in the container itself: projects are files in /data, everything else is in Postgres.
     read_only: true
+    volumes:
+      # Must exist and belong to uid 1000, or projects are switched off:
+      #   sudo mkdir -p /srv/data/ai && sudo chown 1000:1000 /srv/data/ai
+      - /srv/data/ai:/data
     tmpfs:
       - /tmp
     cap_drop:

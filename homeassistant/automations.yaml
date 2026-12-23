@@ -381,3 +381,43 @@
       entity_id: light.tv_ambient
     data: {}
   mode: single
+- id: '1798070400000'
+  alias: Vacation - Balcony Lights
+  description: Simulate presence by running the balcony lights morning and evening
+  triggers:
+  - trigger: time
+    at: 07:37:00
+    id: Turn On
+  - trigger: time
+    at: 09:42:00
+    id: Turn Off
+  - trigger: time
+    at: '16:12:00'
+    id: Turn On
+  - trigger: time
+    at: '21:29:00'
+    id: Turn Off
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - Turn On
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        target:
+          entity_id: switch.balcony_group
+        data: {}
+    - conditions:
+      - condition: trigger
+        id:
+        - Turn Off
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        target:
+          entity_id: switch.balcony_group
+        data: {}
+  mode: single
