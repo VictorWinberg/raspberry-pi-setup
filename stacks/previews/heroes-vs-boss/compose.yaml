@@ -1,0 +1,33 @@
+# Pull request test environments (https://<city>.codies.se), deployed by
+# .github/workflows/test-env-deploy.yml through raspberry-pi-setup's preview scripts.
+# Copy to /opt/stacks/previews/heroes-vs-boss/compose.yaml on the Pi (see README.md).
+#
+# deploy.sh exports CITY and IMAGE (e.g. ghcr.io/victorwinberg/heroes-vs-boss:preview-pr-2).
+# Each one has its own games, in memory, and shares nothing with https://heroes.codies.se.
+services:
+  preview:
+    image: ${IMAGE}
+    container_name: preview-heroes-vs-boss-${CITY}
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${CITY}.rule=Host(`${CITY}.codies.se`)
+      - traefik.http.routers.${CITY}.entrypoints=websecure
+      - traefik.http.routers.${CITY}.tls.certresolver=letsencrypt
+      - traefik.http.services.${CITY}.loadbalancer.server.port=3000
+      - "dev.dozzle.url=https://${CITY}.codies.se"
+
+networks:
+  proxy:
+    external: true
