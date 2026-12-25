@@ -11,10 +11,16 @@ services:
         required: false
     mem_limit: 256m
     cpus: 1.0
-    # Nothing is written anywhere: the games are in memory, and a restart ends them.
+    # Only finished games are written, to the database for /stats. Those that are being played are in memory, and a
+    # restart ends them.
     read_only: true
     tmpfs:
       - /tmp
+    environment:
+      DATA_DIR: /data
+    volumes:
+      # games.db, on the SSD. Covered by the Restic job through /srv/data. Make the folder first (see README.md).
+      - /srv/data/heroes-vs-boss:/data
     cap_drop:
       - ALL
     security_opt:
